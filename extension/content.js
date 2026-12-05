@@ -4,7 +4,7 @@
   const defaults = {
     enabled: true, theme: "dark", accent: "#ff3030",
     confirmShorts: true, autoPilot: false, autoEvery: 20,
-    creatorVideo: "", shortsCount: 0, firstShortDone: false,
+    creatorVideo: "", shortsCount: 0, firstShortDone: false, autoPilotRedirectId: "",
     sponsorBlock: false, hideShortsShelves: false,
     theatreButton: true, localName: ""
   };
@@ -78,6 +78,11 @@
     if(path===lastPath)return;
     lastPath=path;
     if(path.startsWith("/shorts/")){
+      const currentShortId=videoId(location.href);
+      if(state.autoPilotRedirectId && currentShortId===state.autoPilotRedirectId){
+        state.autoPilotRedirectId=""; chrome.storage.sync.set({autoPilotRedirectId:""});
+        lastSponsorVideo=""; return;
+      }
       if(state.confirmShorts&&!bypassConfirm){
         bypassConfirm=true;
         if(!confirm("Open YouTube Shorts? Are you sure you want to enter the Shorts feed?")){
@@ -91,7 +96,8 @@
         if(due){
           const target=videoId(state.creatorVideo);
           if(target&&target!==videoId(location.href)){
-            state.firstShortDone=true; chrome.storage.sync.set({firstShortDone:true});
+            state.firstShortDone=true; state.autoPilotRedirectId=target;
+            chrome.storage.sync.set({firstShortDone:true,autoPilotRedirectId:target});
             autopilotRedirect=true;
             location.assign("https://www.youtube.com/shorts/"+target);
             return;
