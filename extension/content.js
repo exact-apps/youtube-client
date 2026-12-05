@@ -5,7 +5,7 @@
     enabled: true, theme: "dark", accent: "#ff3030",
     confirmShorts: true, autoPilot: false, autoEvery: 20,
     creatorVideo: "", shortsCount: 0, firstShortDone: false, autoPilotRedirectId: "",
-    sponsorBlock: false, hideShortsShelves: false,
+    sponsorBlock: false, gifHelper: true, hideShortsShelves: false,
     theatreButton: true, localName: ""
   };
   const state = {...defaults};
@@ -29,6 +29,7 @@
           <label>Creator video URL<input data-setting="creatorVideo" type="url" placeholder="Paste a video or Shorts URL"></label>
           <p id="tp-count" class="tp-note"></p>
           <article><div><b>SponsorBlock</b><small>Skip community-submitted sponsor segments when available.</small></div><input data-setting="sponsorBlock" type="checkbox"></article>
+          <article><div><b>GIF comment helper</b><small>Add a Tenor search helper to the comment composer.</small></div><input data-setting="gifHelper" type="checkbox"></article>
           <article><div><b>Hide Shorts shelves</b><small>Hide Shorts shelves on Home and search pages.</small></div><input data-setting="hideShortsShelves" type="checkbox"></article>
           <article><div><b>Theatre mode button</b><small>Add a TubePlus quick button to the player.</small></div><input data-setting="theatreButton" type="checkbox"></article>
         </div>
@@ -108,7 +109,7 @@
         if(!target)console.warn("TubePlus AutoPilot: couldn't find a recent upload from @nourish_your_brain.");
         autoPilotBusy=false;
       }
-      state.firstShortDone=true; chrome.storage.sync.set({firstShortDone:true});
+      if(state.autoPilot){state.firstShortDone=true;chrome.storage.sync.set({firstShortDone:true});}
     }
     lastSponsorVideo="";
   }
@@ -154,6 +155,7 @@
     };
   }
   function addGifButton(){
+    if(!state.gifHelper)return;
     const box=document.querySelector("ytd-commentbox #placeholder-area, ytd-commentbox #commentbox, ytd-comment-simplebox-renderer #placeholder-area");
     if(!box||box.querySelector("#tp-gif-button"))return;
     const b=document.createElement("button");b.id="tp-gif-button";b.type="button";b.textContent="GIF";b.title="Find a GIF with TubePlus";
