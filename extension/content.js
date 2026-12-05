@@ -106,8 +106,8 @@
           chrome.storage.local.set({firstShortDone:true,autoPilotRedirectId:target});
           autopilotRedirect=true;
           const badge=document.createElement("div");badge.id="tp-autopilot-identity";
-          const avatar=state.autoPilotAvatar?'<img src="'+state.autoPilotAvatar.replace(/"/g,"&quot;")+'" alt="">':"";
-          badge.innerHTML=avatar+'<span></span><small>LOCAL AUTOPILOT</small>';
+          badge.innerHTML='<span></span><small>LOCAL AUTOPILOT</small>';
+          if(state.autoPilotAvatar){const avatar=document.createElement("img");avatar.src=state.autoPilotAvatar;avatar.alt="";badge.prepend(avatar);}
           badge.querySelector("span").textContent=state.autoPilotName||"TubePlus AutoPilot";
           document.body.append(badge);
           location.assign("https://www.youtube.com/watch?v="+target); return;
