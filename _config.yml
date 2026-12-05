@@ -1,0 +1,9 @@
+title: TubePlus Client
+description: A customizable YouTube-style web client
+url: https://exact-apps.github.io
+baseurl: /youtube-client
+markdown: kramdown
+plugins: []
+exclude:
+  - README.md
+  - .github
