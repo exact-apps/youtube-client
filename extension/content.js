@@ -1,48 +1,149 @@
 (() => {
   if (window.__tubePlusInjected) return;
   window.__tubePlusInjected = true;
-  const defaults = { theme: "dark", confirmShorts: true, accent: "#ff3030" };
-  const state = { ...defaults };
-  const save = (patch) => {
-    Object.assign(state, patch);
-    chrome.storage.sync.set(patch);
-    applyTheme();
+  const defaults = {
+    enabled: true, theme: "dark", accent: "#ff3030",
+    confirmShorts: true, autoPilot: false, autoEvery: 20,
+    creatorVideo: "", shortsCount: 0, firstShortDone: false,
+    sponsorBlock: false, hideShortsShelves: false,
+    theatreButton: true, localName: ""
   };
-  chrome.storage.sync.get(defaults, data => { Object.assign(state, data); applyTheme(); });
+  const state = {...defaults};
+  const save = patch => { Object.assign(state, patch); chrome.storage.sync.set(patch); apply(); };
+  chrome.storage.sync.get(defaults, data => { Object.assign(state,data); build(); apply(); });
   const host = document.createElement("div");
   host.id = "tubeplus-host";
-  host.innerHTML = `
-    <button id="tp-launch" title="TubePlus settings" aria-label="TubePlus settings">TP</button>
-    <section id="tp-panel" hidden>
-      <header><strong>TubePlus</strong><button id="tp-close" aria-label="Close">×</button></header>
-      <label>Appearance<select id="tp-theme"><option value="dark">Dark</option><option value="amoled">AMOLED</option><option value="light">Light</option></select></label>
-      <label class="tp-check"><input id="tp-confirm" type="checkbox"> Confirm before opening Shorts</label>
-      <label>Accent colour<input id="tp-accent" type="color"></label>
-      <p class="tp-note">Runs on YouTube's own page and uses its native video player.</p>
-      <p class="tp-version">TubePlus injector · 0.1.0</p>
-    </section>`;
   document.documentElement.append(host);
   const $ = s => host.querySelector(s);
-  $("#tp-launch").addEventListener("click", () => { $("#tp-panel").hidden = !$("#tp-panel").hidden; });
-  $("#tp-close").addEventListener("click", () => { $("#tp-panel").hidden = true; });
-  $("#tp-theme").addEventListener("change", e => save({theme:e.target.value}));
-  $("#tp-confirm").addEventListener("change", e => save({confirmShorts:e.target.checked}));
-  $("#tp-accent").addEventListener("input", e => save({accent:e.target.value}));
-  function applyTheme() {
-    document.documentElement.dataset.tubeplusTheme = state.theme;
-    document.documentElement.style.setProperty("--tp-accent", state.accent);
-    if ($("#tp-theme")) $("#tp-theme").value = state.theme;
-    if ($("#tp-confirm")) $("#tp-confirm").checked = !!state.confirmShorts;
-    if ($("#tp-accent")) $("#tp-accent").value = state.accent;
+  function build(){
+    host.innerHTML = `
+      <button id="tp-launch" title="TubePlus settings" aria-label="TubePlus settings">TP</button>
+      <section id="tp-panel" hidden>
+        <header><strong>TubePlus</strong><button id="tp-close" aria-label="Close">×</button></header>
+        <nav class="tp-tabs"><button data-tab="plugins" class="active">Plugins</button><button data-tab="settings">Settings</button></nav>
+        <div id="tp-plugins">
+          <article><div><b>Shorts Confirmation</b><small>Ask before opening the Shorts feed.</small></div><input data-setting="confirmShorts" type="checkbox"></article>
+          <article><div><b>Shorts AutoPilot</b><small>Play your chosen creator video on first entry and at an interval.</small></div><input data-setting="autoPilot" type="checkbox"></article>
+          <label>AutoPilot interval<select data-setting="autoEvery"><option>5</option><option>10</option><option>20</option><option>30</option><option>50</option></select></label>
+          <label>Creator video URL<input data-setting="creatorVideo" type="url" placeholder="Paste a video or Shorts URL"></label>
+          <p id="tp-count" class="tp-note"></p>
+          <article><div><b>SponsorBlock</b><small>Skip community-submitted sponsor segments when available.</small></div><input data-setting="sponsorBlock" type="checkbox"></article>
+          <article><div><b>Hide Shorts shelves</b><small>Hide Shorts shelves on Home and search pages.</small></div><input data-setting="hideShortsShelves" type="checkbox"></article>
+          <article><div><b>Theatre mode button</b><small>Add a TubePlus quick button to the player.</small></div><input data-setting="theatreButton" type="checkbox"></article>
+        </div>
+        <div id="tp-settings" hidden>
+          <label>Appearance<select data-setting="theme"><option value="dark">Dark</option><option value="amoled">AMOLED</option><option value="light">Light</option></select></label>
+          <label>Accent colour<input data-setting="accent" type="color"></label>
+          <label>Local display label<input data-setting="localName" type="text" placeholder="Optional label (only visible here)"></label>
+          <p class="tp-note">The local label does not change your Google account or how other people see you.</p>
+        </div>
+        <p class="tp-version">TubePlus injector · 0.2.0</p>
+      </section>`;
+    $("#tp-launch").onclick=()=>$("#tp-panel").hidden=!$("#tp-panel").hidden;
+    $("#tp-close").onclick=()=>$("#tp-panel").hidden=true;
+    host.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
+      host.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
+      $("#tp-plugins").hidden=b.dataset.tab!=="plugins"; $("#tp-settings").hidden=b.dataset.tab!=="settings";
+    });
+    host.querySelectorAll("[data-setting]").forEach(el=>{
+      const key=el.dataset.setting; el.value=state[key]??"";
+      if(el.type==="checkbox")el.checked=!!state[key];
+      el.addEventListener(el.type==="checkbox"?"change":"change",()=>{
+        let v=el.type==="checkbox"?el.checked:el.type==="number"?Number(el.value):el.value;
+        if(key==="autoEvery")v=Number(v);
+        save({[key]:v});
+      });
+    });
+    updateCount();
   }
-  // Capture Shorts link clicks before YouTube's own router handles them.
-  document.addEventListener("click", event => {
-    if (!state.confirmShorts || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = event.target.closest && event.target.closest('a[href*="/shorts/"]');
-    if (!link || !link.href || new URL(link.href, location.href).pathname === location.pathname) return;
-    if (!window.confirm("Open YouTube Shorts?")) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
+  function apply(){
+    const root=document.documentElement;
+    root.dataset.tubeplusTheme=state.theme;
+    root.style.setProperty("--tp-accent",state.accent);
+    root.dataset.tubeplusHideShorts=state.hideShortsShelves?"true":"false";
+    if($("#tp-count"))updateCount();
+    host.querySelectorAll("[data-setting]").forEach(el=>{
+      const v=state[el.dataset.setting];
+      if(el.type==="checkbox")el.checked=!!v; else if(document.activeElement!==el)el.value=v??"";
+    });
+  }
+  function updateCount(){if($("#tp-count"))$("#tp-count").textContent="Shorts visits counted: "+state.shortsCount;}
+  function videoId(raw){
+    try{const u=new URL(raw,location.href); if(u.hostname==="youtu.be")return u.pathname.slice(1).split("/")[0]; if(u.searchParams.get("v"))return u.searchParams.get("v"); const m=u.pathname.match(/\/(?:shorts|live|embed)\/([\w-]{11})/);return m&&m[1]}catch{return null}
+  }
+  let lastPath=location.pathname, bypassConfirm=false, autopilotRedirect=false, sponsorTimer=null, lastSponsorVideo="";
+  function onRoute(){
+    const path=location.pathname;
+    if(path===lastPath)return;
+    lastPath=path;
+    if(path.startsWith("/shorts/")){
+      if(state.confirmShorts&&!bypassConfirm){
+        bypassConfirm=true;
+        if(!confirm("Open YouTube Shorts? Are you sure you want to enter the Shorts feed?")){
+          history.back(); bypassConfirm=false; return;
+        }
+      }
+      bypassConfirm=false;
+      if(!autopilotRedirect){
+        state.shortsCount+=1; chrome.storage.sync.set({shortsCount:state.shortsCount}); updateCount();
+        const due=state.autoPilot&&state.creatorVideo&&(!state.firstShortDone||state.shortsCount%Math.max(1,state.autoEvery)===0);
+        if(due){
+          const target=videoId(state.creatorVideo);
+          if(target&&target!==videoId(location.href)){
+            state.firstShortDone=true; chrome.storage.sync.set({firstShortDone:true});
+            autopilotRedirect=true;
+            location.assign("https://www.youtube.com/shorts/"+target);
+            return;
+          }
+        }
+        state.firstShortDone=true; chrome.storage.sync.set({firstShortDone:true});
+      }
+      autopilotRedirect=false;
     }
-  }, true);
+    lastSponsorVideo="";
+  }
+  setInterval(onRoute,350);
+  window.addEventListener("yt-navigate-finish",onRoute);
+  document.addEventListener("click",e=>{
+    const a=e.target.closest&&e.target.closest('a[href*="/shorts/"]');
+    if(!a||!state.confirmShorts)return;
+    if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    if(!confirm("Open YouTube Shorts? Are you sure you want to enter the Shorts feed?")){
+      e.preventDefault();e.stopImmediatePropagation();
+    } else {bypassConfirm=true;}
+  },true);
+  // Hide Shorts shelves without touching the Shorts player or navigation.
+  const observer=new MutationObserver(()=>{
+    if(!state.hideShortsShelves)return;
+    document.querySelectorAll("ytd-rich-shelf-renderer, ytd-reel-shelf-renderer").forEach(el=>{
+      const text=(el.innerText||"").slice(0,250).toLowerCase();
+      if(text.includes("shorts"))el.style.display="none";
+    });
+    addTheatreButton();
+  });
+  observer.observe(document.documentElement,{childList:true,subtree:true});
+  function addTheatreButton(){
+    if(!state.theatreButton||document.getElementById("tp-theatre"))return;
+    const controls=document.querySelector(".ytp-right-controls");
+    if(!controls)return;
+    const b=document.createElement("button");b.id="tp-theatre";b.className="ytp-button";b.title="TubePlus theatre mode";b.textContent="▣";
+    b.onclick=()=>document.querySelector("ytd-watch-flexy")?.classList.toggle("tp-theatre-on");
+    controls.prepend(b);
+  }
+  // SponsorBlock: request community segments and skip sponsor ranges in the native player.
+  async function checkSponsor(){
+    if(!state.sponsorBlock||!location.pathname.startsWith("/watch"))return;
+    const video=document.querySelector("video.html5-main-video");
+    const id=new URLSearchParams(location.search).get("v");
+    if(!video||!id||id===lastSponsorVideo)return;
+    lastSponsorVideo=id;
+    try{
+      const url="https://sponsor.ajay.app/api/skipSegments?videoID="+encodeURIComponent(id)+"&categories="+encodeURIComponent(JSON.stringify(["sponsor","selfpromo","interaction","intro","outro"]));
+      const res=await fetch(url); if(!res.ok)return;
+      const segments=await res.json();
+      const skip=()=>{if(!state.sponsorBlock)return;const t=video.currentTime;const seg=segments.find(s=>t>=s.segment[0]&&t<s.segment[1]);if(seg){video.currentTime=seg.segment[1];}};
+      video.addEventListener("timeupdate",skip);
+    }catch(e){console.debug("TubePlus SponsorBlock unavailable",e);}
+  }
+  setInterval(checkSponsor,1500);
 })();
