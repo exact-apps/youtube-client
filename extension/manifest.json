@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TubePlus for YouTube",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A plugin-enabled feature layer injected directly into YouTube.",
   "permissions": [
     "storage"
