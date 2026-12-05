@@ -1,4 +1,4 @@
-# TubePlus browser injector (0.4.0)
+# TubePlus browser injector (0.4.1)
 
 TubePlus is currently packaged for **desktop Google Chrome and Microsoft Edge**. It injects a feature layer into YouTube and uses YouTube's native page and player.
 
@@ -27,4 +27,4 @@ TubePlus is currently packaged for **desktop Google Chrome and Microsoft Edge**.
 - YouTube's native GIF attachment feature is account-controlled and cannot be unlocked by an extension.
 - AutoPilot depends on YouTube's public channel page and RSS feed and cannot guarantee the newest upload is a Short.
 - SponsorBlock only skips segments submitted to its community database.
-- Code changes still need live testing against the current YouTube layout and a signed-in account.
+- Version 0.4.1 fixes YouTube single-page navigation detection (including changing Shorts/watch videos without a full page reload), refreshes the local AutoPilot profile preview, and restores Shorts shelves when that setting is switched off. These changes still need live testing against YouTube's current layout.
