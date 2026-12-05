@@ -155,7 +155,7 @@
     };
   }
   function addGifButton(){
-    if(!state.gifHelper)return;
+    if(!state.gifHelper){host.querySelector("#tp-gif-button")?.remove();return;}
     const box=document.querySelector("ytd-commentbox #placeholder-area, ytd-commentbox #commentbox, ytd-comment-simplebox-renderer #placeholder-area");
     if(!box||box.querySelector("#tp-gif-button"))return;
     const b=document.createElement("button");b.id="tp-gif-button";b.type="button";b.textContent="GIF";b.title="Find a GIF with TubePlus";
