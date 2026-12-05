@@ -1,34 +1,35 @@
-# TubePlus browser injector (0.2.0)
+# TubePlus browser injector (0.3.0)
 
-TubePlus now runs as a Chrome/Edge extension directly on **youtube.com**. It does not wrap YouTube in an iframe; the native YouTube page and player remain in control.
+TubePlus runs as a Chrome/Edge extension directly on **youtube.com**, using YouTube's own page and native player.
 
-## Install / update on desktop
+## Install or update
 
-1. Download or clone this repository.
-2. Extract the ZIP if downloaded.
-3. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
-4. Turn on **Developer mode**.
-5. Choose **Load unpacked** and select the repository's `extension` folder.
-6. If TubePlus is already installed, click its **Reload** button on the extensions page.
-7. Refresh YouTube. Click the red **TP** button near the lower-right corner.
+1. Download this repository using **Code → Download ZIP** and extract it.
+2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and select the repository's `extension` folder.
+5. For an existing installation, click **Reload** on the extension card.
+6. Refresh YouTube and open the red **TP** button.
 
-## Included plugins and settings
+## Plugins
 
-- **Shorts Confirmation** — asks before navigating into Shorts.
-- **Shorts AutoPilot** — counts Shorts visits and redirects to a configured creator video on the first Shorts visit and at the selected interval (5, 10, 20, 30 or 50). Add a direct video/Shorts URL; this starter does not crawl a channel to discover its newest uploads.
-- **SponsorBlock** — checks community-submitted segments for the current video and skips sponsor, self-promo, interaction, intro and outro ranges when returned by the SponsorBlock API. Coverage depends on community submissions and network availability.
+- **Shorts Confirmation** — asks before entering Shorts.
+- **Shorts AutoPilot** — when enabled, plays a recent upload from `@nourish_your_brain` on the first Shorts visit, then again at the selected Shorts interval (5, 10, 20, 30 or 50). It resolves the channel from its public page and reads its public uploads feed. You can optionally provide a direct video URL instead. The feed can contain regular videos as well as Shorts.
+- **SponsorBlock** — skips community-submitted sponsor, self-promo, interaction, intro and outro segments when available.
+- **GIF comment helper** — adds a Tenor search helper to the comment composer. It can insert a direct GIF URL into the text field, but this is **not** YouTube's native animated-GIF attachment.
 - **Hide Shorts shelves** — hides detected Shorts shelves in feed pages.
 - **Theatre mode button** — adds a quick toggle to the native player controls.
-- **Themes and accent** — dark, AMOLED, light panel mode and accent colour.
-- **Local display label** — a cosmetic label stored in the extension; it does not change your Google account or identity.
+- **Themes and accent** — dark, AMOLED, light panel and accent colour.
+- **Local display label** — cosmetic local-only label.
 
-Settings sync through Chrome/Edge extension storage where browser sync is available.
+## Important GIF limitation
+
+YouTube's official GIF-comment feature is a gradual, account-controlled rollout. The public YouTube Data API exposes `snippet.imageUrl` as an output field, but its comment insertion documentation does not expose a supported GIF-upload field. An extension cannot grant your Google account YouTube's server-side early-access flag. The helper therefore searches Tenor and inserts a link as comment text; it does not post an animated GIF attachment. See the official [YouTube comments resource](https://developers.google.com/youtube/data/reference/rest/v3/comments) and [comment insert method](https://developers.google.com/youtube/data/reference/rest/v3/comments/insert).
 
 ## Limitations
 
-- Desktop Chrome/Edge extension only. It does not inject into the official YouTube Windows app, Firefox, Safari or the iPhone YouTube app.
-- YouTube changes its DOM and navigation frequently; selectors and click interception may need maintenance.
-- SponsorBlock skips only segments submitted by its community; it is not a general ad blocker.
-- AutoPilot needs a direct creator video URL and does not automatically discover channel uploads.
-- Subscription/account feeds, comment GIF tools, full plugin marketplace, plugin sandbox/updater and profile photo replacement are not part of this release.
-- Do not install untrusted extension code. This extension runs with page access on YouTube.
+- Desktop Chrome/Edge extension only; not the official YouTube app, Firefox, Safari or iPhone app.
+- AutoPilot reads the channel's public RSS uploads feed; it cannot guarantee the newest upload is a Short.
+- SponsorBlock depends on community submissions and network access.
+- YouTube changes its site frequently; selectors may need maintenance.
+- No full plugin marketplace, signed plugin updater, comment GIF attachment upload, or Google-account profile impersonation.
