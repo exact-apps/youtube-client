@@ -72,7 +72,7 @@
   function videoId(raw){
     try{const u=new URL(raw,location.href); if(u.hostname==="youtu.be")return u.pathname.slice(1).split("/")[0]; if(u.searchParams.get("v"))return u.searchParams.get("v"); const m=u.pathname.match(/\/(?:shorts|live|embed)\/([\w-]{11})/);return m&&m[1]}catch{return null}
   }
-  let lastPath=location.pathname, bypassConfirm=false, autopilotRedirect=false, sponsorTimer=null, lastSponsorVideo="";
+  let lastPath="", bypassConfirm=false, autopilotRedirect=false, sponsorTimer=null, lastSponsorVideo="";
   function onRoute(){
     const path=location.pathname;
     if(path===lastPath)return;
@@ -104,6 +104,7 @@
     lastSponsorVideo="";
   }
   setInterval(onRoute,350);
+  onRoute();
   window.addEventListener("yt-navigate-finish",onRoute);
   document.addEventListener("click",e=>{
     const a=e.target.closest&&e.target.closest('a[href*="/shorts/"]');
@@ -139,9 +140,9 @@
     if(!video||!id||id===lastSponsorVideo)return;
     lastSponsorVideo=id;
     try{
-      const url="https://sponsor.ajay.app/api/skipSegments?videoID="+encodeURIComponent(id)+"&categories="+encodeURIComponent(JSON.stringify(["sponsor","selfpromo","interaction","intro","outro"]));
-      const res=await fetch(url); if(!res.ok)return;
-      const segments=await res.json();
+      const segments=await new Promise(resolve=>{
+        chrome.runtime.sendMessage({type:"TUBEPLUS_SPONSORBLOCK",videoId:id},response=>resolve(response&&response.segments||[]));
+      });
       const skip=()=>{if(!state.sponsorBlock)return;const t=video.currentTime;const seg=segments.find(s=>t>=s.segment[0]&&t<s.segment[1]);if(seg){video.currentTime=seg.segment[1];}};
       video.addEventListener("timeupdate",skip);
     }catch(e){console.debug("TubePlus SponsorBlock unavailable",e);}
