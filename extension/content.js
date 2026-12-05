@@ -71,6 +71,20 @@
     });
   }
   function updateCount(){if($("#tp-count"))$("#tp-count").textContent="Shorts visits counted: "+state.shortsCount;}
+  function showAutoPilotIdentity(){
+    let badge=document.getElementById("tp-autopilot-identity");
+    if(!badge){
+      badge=document.createElement("div");badge.id="tp-autopilot-identity";
+      const avatar=document.createElement("img");avatar.alt="";avatar.hidden=true;
+      const name=document.createElement("span");
+      const tag=document.createElement("small");tag.textContent="LOCAL AUTOPILOT";
+      badge.append(avatar,name,tag);document.body.append(badge);
+    }
+    const avatar=badge.querySelector("img");avatar.hidden=!state.autoPilotAvatar;
+    if(state.autoPilotAvatar)avatar.src=state.autoPilotAvatar;
+    badge.querySelector("span").textContent=state.autoPilotName||"TubePlus AutoPilot";
+  }
+  function hideAutoPilotIdentity(){document.getElementById("tp-autopilot-identity")?.remove();}
   function videoId(raw){
     try{const u=new URL(raw,location.href); if(u.hostname==="youtu.be")return u.pathname.slice(1).split("/")[0]; if(u.searchParams.get("v"))return u.searchParams.get("v"); const m=u.pathname.match(/\/(?:shorts|live|embed)\/([\w-]{11})/);return m&&m[1]}catch{return null}
   }
@@ -84,6 +98,14 @@
     const path=location.pathname;
     if(path===lastPath)return;
     lastPath=path;
+    if(path.startsWith("/watch")){
+      const watchingId=new URLSearchParams(location.search).get("v");
+      if(state.autoPilotRedirectId && watchingId===state.autoPilotRedirectId) showAutoPilotIdentity();
+      else hideAutoPilotIdentity();
+      lastSponsorVideo="";
+      return;
+    }
+    if(!path.startsWith("/shorts/")) hideAutoPilotIdentity();
     if(path.startsWith("/shorts/")){
       const currentShortId=videoId(location.href);
       if(state.autoPilotRedirectId && currentShortId===state.autoPilotRedirectId){
@@ -105,11 +127,6 @@
           state.firstShortDone=true; state.autoPilotRedirectId=target;
           chrome.storage.local.set({firstShortDone:true,autoPilotRedirectId:target});
           autopilotRedirect=true;
-          const badge=document.createElement("div");badge.id="tp-autopilot-identity";
-          badge.innerHTML='<span></span><small>LOCAL AUTOPILOT</small>';
-          if(state.autoPilotAvatar){const avatar=document.createElement("img");avatar.src=state.autoPilotAvatar;avatar.alt="";badge.prepend(avatar);}
-          badge.querySelector("span").textContent=state.autoPilotName||"TubePlus AutoPilot";
-          document.body.append(badge);
           location.assign("https://www.youtube.com/watch?v="+target); return;
         }
         if(!target)console.warn("TubePlus AutoPilot: couldn't find a recent upload from @nourish_your_brain.");
