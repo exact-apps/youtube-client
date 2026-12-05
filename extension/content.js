@@ -34,7 +34,7 @@
         <div id="tp-settings" hidden>
           <label>Appearance<select data-setting="theme"><option value="dark">Dark</option><option value="amoled">AMOLED</option><option value="light">Light</option></select></label>
           <label>Accent colour<input data-setting="accent" type="color"></label>
-          <label>Local display label<input data-setting="localName" type="text" placeholder="Optional label (only visible here)"></label>
+          <label>Local display label<input data-setting="localName" type="text" placeholder="Optional label (only visible here)"></label><p id="tp-local-preview" class="tp-note"></p>
           <p class="tp-note">The local label does not change your Google account or how other people see you.</p>
         </div>
         <p class="tp-version">TubePlus injector · 0.2.0</p>
@@ -62,6 +62,7 @@
     root.style.setProperty("--tp-accent",state.accent);
     root.dataset.tubeplusHideShorts=state.hideShortsShelves?"true":"false";
     if($("#tp-count"))updateCount();
+    if($("#tp-local-preview"))$("#tp-local-preview").textContent=state.localName?"Local label preview: "+state.localName:"No local label set.";
     host.querySelectorAll("[data-setting]").forEach(el=>{
       const v=state[el.dataset.setting];
       if(el.type==="checkbox")el.checked=!!v; else if(document.activeElement!==el)el.value=v??"";
