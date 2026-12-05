@@ -64,7 +64,8 @@
     root.style.setProperty("--tp-accent",state.accent);
     root.dataset.tubeplusHideShorts=state.hideShortsShelves?"true":"false";
     if($("#tp-count"))updateCount();
-    if($("#tp-local-preview"))$("#tp-local-preview").textContent=state.localName?"Local label preview: "+state.localName:"No local label set.";
+    const preview=$("#tp-profile-preview");
+    if(preview){const img=$("#tp-profile-img"); const name=$("#tp-profile-name"); if(img){img.hidden=!state.autoPilotAvatar; img.src=state.autoPilotAvatar||"";} if(name)name.textContent=state.autoPilotName||"TubePlus AutoPilot";}
     host.querySelectorAll("[data-setting]").forEach(el=>{
       const v=state[el.dataset.setting];
       if(el.type==="checkbox")el.checked=!!v; else if(document.activeElement!==el)el.value=v??"";
@@ -88,7 +89,7 @@
   function videoId(raw){
     try{const u=new URL(raw,location.href); if(u.hostname==="youtu.be")return u.pathname.slice(1).split("/")[0]; if(u.searchParams.get("v"))return u.searchParams.get("v"); const m=u.pathname.match(/\/(?:shorts|live|embed)\/([\w-]{11})/);return m&&m[1]}catch{return null}
   }
-  let lastPath="", bypassConfirm=false, autopilotRedirect=false, sponsorTimer=null, lastSponsorVideo="", autoPilotBusy=false;
+  let lastRoute="", bypassConfirm=false, lastSponsorVideo="", autoPilotBusy=false;
   async function fetchLatestCreatorVideo(){
     return new Promise(resolve=>{
       chrome.runtime.sendMessage({type:"TUBEPLUS_LATEST_CREATOR_VIDEO"},response=>resolve(response&&response.videoId||""));
@@ -96,8 +97,9 @@
   }
   async function onRoute(){
     const path=location.pathname;
-    if(path===lastPath)return;
-    lastPath=path;
+    const route=location.pathname+location.search;
+    if(route===lastRoute)return;
+    lastRoute=route;
     if(path.startsWith("/watch")){
       const watchingId=new URLSearchParams(location.search).get("v");
       if(state.autoPilotRedirectId && watchingId===state.autoPilotRedirectId) showAutoPilotIdentity();
@@ -148,12 +150,10 @@
   },true);
   // Hide Shorts shelves without touching the Shorts player or navigation.
   const observer=new MutationObserver(()=>{
-    if(state.hideShortsShelves){
-      document.querySelectorAll("ytd-rich-shelf-renderer, ytd-reel-shelf-renderer").forEach(el=>{
-        const text=(el.innerText||"").slice(0,250).toLowerCase();
-        if(text.includes("shorts"))el.style.display="none";
-      });
-    }
+    document.querySelectorAll("ytd-rich-shelf-renderer, ytd-reel-shelf-renderer").forEach(el=>{
+      const text=(el.innerText||"").slice(0,400).toLowerCase();
+      el.style.display=state.hideShortsShelves&&text.includes("shorts")?"none":"";
+    });
     addTheatreButton(); addGifButton();
   });
   observer.observe(document.documentElement,{childList:true,subtree:true});
