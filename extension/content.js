@@ -9,8 +9,9 @@
     theatreButton: true, localName: ""
   };
   const state = {...defaults};
+  let settingsReady=false;
   const save = patch => { Object.assign(state, patch); chrome.storage.sync.set(patch); apply(); };
-  chrome.storage.sync.get(defaults, data => { Object.assign(state,data); build(); apply(); onRoute(); });
+  chrome.storage.sync.get(defaults, data => { Object.assign(state,data); settingsReady=true; build(); apply(); onRoute(); });
   const host = document.createElement("div");
   host.id = "tubeplus-host";
   document.documentElement.append(host);
@@ -37,7 +38,7 @@
           <label>Local display label<input data-setting="localName" type="text" placeholder="Optional label (only visible here)"></label><p id="tp-local-preview" class="tp-note"></p>
           <p class="tp-note">The local label does not change your Google account or how other people see you.</p>
         </div>
-        <p class="tp-version">TubePlus injector · 0.2.0</p>
+        <p class="tp-version">TubePlus injector · 0.3.0</p>
       </section>`;
     $("#tp-launch").onclick=()=>$("#tp-panel").hidden=!$("#tp-panel").hidden;
     $("#tp-close").onclick=()=>$("#tp-panel").hidden=true;
@@ -111,8 +112,7 @@
     }
     lastSponsorVideo="";
   }
-  setInterval(()=>{if(!autoPilotBusy)onRoute();},500);
-  onRoute();
+  setInterval(()=>{if(settingsReady&&!autoPilotBusy)onRoute();},500);
   window.addEventListener("yt-navigate-finish",onRoute);
   document.addEventListener("click",e=>{
     const a=e.target.closest&&e.target.closest('a[href*="/shorts/"]');
