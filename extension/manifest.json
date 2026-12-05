@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "TubePlus for YouTube",
-  "version": "0.1.0",
-  "description": "A lightweight Vencord-style feature layer for the YouTube website.",
+  "version": "0.2.0",
+  "description": "A plugin-enabled feature layer injected directly into YouTube.",
   "permissions": [
     "storage"
   ],
   "host_permissions": [
-    "https://www.youtube.com/*"
+    "https://www.youtube.com/*",
+    "https://sponsor.ajay.app/*"
   ],
   "content_scripts": [
     {
