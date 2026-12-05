@@ -10,7 +10,7 @@
   };
   const state = {...defaults};
   const save = patch => { Object.assign(state, patch); chrome.storage.sync.set(patch); apply(); };
-  chrome.storage.sync.get(defaults, data => { Object.assign(state,data); build(); apply(); });
+  chrome.storage.sync.get(defaults, data => { Object.assign(state,data); build(); apply(); onRoute(); });
   const host = document.createElement("div");
   host.id = "tubeplus-host";
   document.documentElement.append(host);
@@ -72,8 +72,13 @@
   function videoId(raw){
     try{const u=new URL(raw,location.href); if(u.hostname==="youtu.be")return u.pathname.slice(1).split("/")[0]; if(u.searchParams.get("v"))return u.searchParams.get("v"); const m=u.pathname.match(/\/(?:shorts|live|embed)\/([\w-]{11})/);return m&&m[1]}catch{return null}
   }
-  let lastPath="", bypassConfirm=false, autopilotRedirect=false, sponsorTimer=null, lastSponsorVideo="";
-  function onRoute(){
+  let lastPath="", bypassConfirm=false, autopilotRedirect=false, sponsorTimer=null, lastSponsorVideo="", autoPilotBusy=false;
+  async function fetchLatestCreatorVideo(){
+    return new Promise(resolve=>{
+      chrome.runtime.sendMessage({type:"TUBEPLUS_LATEST_CREATOR_VIDEO"},response=>resolve(response&&response.videoId||""));
+    });
+  }
+  async function onRoute(){
     const path=location.pathname;
     if(path===lastPath)return;
     lastPath=path;
@@ -85,31 +90,28 @@
       }
       if(state.confirmShorts&&!bypassConfirm){
         bypassConfirm=true;
-        if(!confirm("Open YouTube Shorts? Are you sure you want to enter the Shorts feed?")){
-          history.back(); bypassConfirm=false; return;
-        }
+        if(!confirm("Open YouTube Shorts? Are you sure you want to enter the Shorts feed?")){history.back();bypassConfirm=false;return;}
       }
       bypassConfirm=false;
-      if(!autopilotRedirect){
-        state.shortsCount+=1; chrome.storage.sync.set({shortsCount:state.shortsCount}); updateCount();
-        const due=state.autoPilot&&state.creatorVideo&&(!state.firstShortDone||state.shortsCount%Math.max(1,state.autoEvery)===0);
-        if(due){
-          const target=videoId(state.creatorVideo);
-          if(target&&target!==videoId(location.href)){
-            state.firstShortDone=true; state.autoPilotRedirectId=target;
-            chrome.storage.sync.set({firstShortDone:true,autoPilotRedirectId:target});
-            autopilotRedirect=true;
-            location.assign("https://www.youtube.com/shorts/"+target);
-            return;
-          }
+      state.shortsCount+=1; chrome.storage.sync.set({shortsCount:state.shortsCount}); updateCount();
+      const interval=Math.max(1,Number(state.autoEvery)||20);
+      const due=state.autoPilot && (!state.firstShortDone || state.shortsCount%interval===0);
+      if(due&&!autoPilotBusy){
+        autoPilotBusy=true;
+        const target=state.creatorVideo?videoId(state.creatorVideo):await fetchLatestCreatorVideo();
+        if(target&&target!==currentShortId){
+          state.firstShortDone=true; state.autoPilotRedirectId=target;
+          chrome.storage.sync.set({firstShortDone:true,autoPilotRedirectId:target});
+          autopilotRedirect=true; location.assign("https://www.youtube.com/watch?v="+target); return;
         }
-        state.firstShortDone=true; chrome.storage.sync.set({firstShortDone:true});
+        if(!target)console.warn("TubePlus AutoPilot: couldn't find a recent upload from @nourish_your_brain.");
+        autoPilotBusy=false;
       }
-      autopilotRedirect=false;
+      state.firstShortDone=true; chrome.storage.sync.set({firstShortDone:true});
     }
     lastSponsorVideo="";
   }
-  setInterval(onRoute,350);
+  setInterval(()=>{if(!autoPilotBusy)onRoute();},500);
   onRoute();
   window.addEventListener("yt-navigate-finish",onRoute);
   document.addEventListener("click",e=>{
