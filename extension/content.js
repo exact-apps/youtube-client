@@ -6,12 +6,12 @@
     confirmShorts: true, autoPilot: false, autoEvery: 20,
     creatorVideo: "", shortsCount: 0, firstShortDone: false, autoPilotRedirectId: "",
     sponsorBlock: false, gifHelper: true, hideShortsShelves: false,
-    theatreButton: true, localName: ""
+    theatreButton: true, autoPilotName: "TubePlus AutoPilot", autoPilotAvatar: ""
   };
   const state = {...defaults};
   let settingsReady=false;
-  const save = patch => { Object.assign(state, patch); chrome.storage.sync.set(patch); apply(); };
-  chrome.storage.sync.get(defaults, data => { Object.assign(state,data); settingsReady=true; build(); apply(); onRoute(); });
+  const save = patch => { Object.assign(state, patch); chrome.storage.local.set(patch); apply(); };
+  chrome.storage.local.get(defaults, data => { Object.assign(state,data); settingsReady=true; build(); apply(); onRoute(); });
   const host = document.createElement("div");
   host.id = "tubeplus-host";
   document.documentElement.append(host);
@@ -36,10 +36,9 @@
         <div id="tp-settings" hidden>
           <label>Appearance<select data-setting="theme"><option value="dark">Dark</option><option value="amoled">AMOLED</option><option value="light">Light</option></select></label>
           <label>Accent colour<input data-setting="accent" type="color"></label>
-          <label>Local display label<input data-setting="localName" type="text" placeholder="Optional label (only visible here)"></label><p id="tp-local-preview" class="tp-note"></p>
-          <p class="tp-note">The local label does not change your Google account or how other people see you.</p>
+          <div class="tp-profile-editor"><b>AutoPilot local profile</b><small>Cosmetic badge visible only in your browser. It does not change your Google account, channel or comments.</small><label>Display name<input data-setting="autoPilotName" type="text" maxlength="40" placeholder="TubePlus AutoPilot"></label><label>Profile picture URL<input data-setting="autoPilotAvatar" type="url" placeholder="HTTPS image URL"></label><div id="tp-profile-preview"><img id="tp-profile-img" alt=""><span id="tp-profile-name"></span></div></div>
         </div>
-        <p class="tp-version">TubePlus injector · 0.3.0</p>
+        <p class="tp-version">TubePlus injector · 0.4.0</p>
       </section>`;
     $("#tp-launch").onclick=()=>$("#tp-panel").hidden=!$("#tp-panel").hidden;
     $("#tp-close").onclick=()=>$("#tp-panel").hidden=true;
@@ -53,6 +52,7 @@
       el.addEventListener(el.type==="checkbox"?"change":"change",()=>{
         let v=el.type==="checkbox"?el.checked:el.type==="number"?Number(el.value):el.value;
         if(key==="autoEvery")v=Number(v);
+        if(key==="autoPilotAvatar"&&v){try{const u=new URL(v);if(u.protocol!=="https:")throw new Error();}catch{alert("Use a valid HTTPS image URL.");el.value=state.autoPilotAvatar||"";return;}}
         save({[key]:v});
       });
     });
@@ -87,7 +87,7 @@
     if(path.startsWith("/shorts/")){
       const currentShortId=videoId(location.href);
       if(state.autoPilotRedirectId && currentShortId===state.autoPilotRedirectId){
-        state.autoPilotRedirectId=""; chrome.storage.sync.set({autoPilotRedirectId:""});
+        state.autoPilotRedirectId=""; chrome.storage.local.set({autoPilotRedirectId:""});
         lastSponsorVideo=""; return;
       }
       if(state.confirmShorts&&!bypassConfirm){
@@ -95,7 +95,7 @@
         if(!confirm("Open YouTube Shorts? Are you sure you want to enter the Shorts feed?")){history.back();bypassConfirm=false;return;}
       }
       bypassConfirm=false;
-      state.shortsCount+=1; chrome.storage.sync.set({shortsCount:state.shortsCount}); updateCount();
+      state.shortsCount+=1; chrome.storage.local.set({shortsCount:state.shortsCount}); updateCount();
       const interval=Math.max(1,Number(state.autoEvery)||20);
       const due=state.autoPilot && (!state.firstShortDone || state.shortsCount%interval===0);
       if(due&&!autoPilotBusy){
@@ -103,13 +103,19 @@
         const target=state.creatorVideo?videoId(state.creatorVideo):await fetchLatestCreatorVideo();
         if(target&&target!==currentShortId){
           state.firstShortDone=true; state.autoPilotRedirectId=target;
-          chrome.storage.sync.set({firstShortDone:true,autoPilotRedirectId:target});
-          autopilotRedirect=true; location.assign("https://www.youtube.com/watch?v="+target); return;
+          chrome.storage.local.set({firstShortDone:true,autoPilotRedirectId:target});
+          autopilotRedirect=true;
+          const badge=document.createElement("div");badge.id="tp-autopilot-identity";
+          const avatar=state.autoPilotAvatar?'<img src="'+state.autoPilotAvatar.replace(/"/g,"&quot;")+'" alt="">':"";
+          badge.innerHTML=avatar+'<span></span><small>LOCAL AUTOPILOT</small>';
+          badge.querySelector("span").textContent=state.autoPilotName||"TubePlus AutoPilot";
+          document.body.append(badge);
+          location.assign("https://www.youtube.com/watch?v="+target); return;
         }
         if(!target)console.warn("TubePlus AutoPilot: couldn't find a recent upload from @nourish_your_brain.");
         autoPilotBusy=false;
       }
-      if(state.autoPilot){state.firstShortDone=true;chrome.storage.sync.set({firstShortDone:true});}
+      
     }
     lastSponsorVideo="";
   }
@@ -155,7 +161,7 @@
     };
   }
   function addGifButton(){
-    if(!state.gifHelper){host.querySelector("#tp-gif-button")?.remove();return;}
+    if(!state.gifHelper){document.querySelector("#tp-gif-button")?.remove();return;}
     const box=document.querySelector("ytd-commentbox #placeholder-area, ytd-commentbox #commentbox, ytd-comment-simplebox-renderer #placeholder-area");
     if(!box||box.querySelector("#tp-gif-button"))return;
     const b=document.createElement("button");b.id="tp-gif-button";b.type="button";b.textContent="GIF";b.title="Find a GIF with TubePlus";
