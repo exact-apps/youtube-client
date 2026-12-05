@@ -124,14 +124,42 @@
   },true);
   // Hide Shorts shelves without touching the Shorts player or navigation.
   const observer=new MutationObserver(()=>{
-    if(!state.hideShortsShelves)return;
-    document.querySelectorAll("ytd-rich-shelf-renderer, ytd-reel-shelf-renderer").forEach(el=>{
-      const text=(el.innerText||"").slice(0,250).toLowerCase();
-      if(text.includes("shorts"))el.style.display="none";
-    });
-    addTheatreButton();
+    if(state.hideShortsShelves){
+      document.querySelectorAll("ytd-rich-shelf-renderer, ytd-reel-shelf-renderer").forEach(el=>{
+        const text=(el.innerText||"").slice(0,250).toLowerCase();
+        if(text.includes("shorts"))el.style.display="none";
+      });
+    }
+    addTheatreButton(); addGifButton();
   });
   observer.observe(document.documentElement,{childList:true,subtree:true});
+  // GIF helper: adds a Tenor search and URL insertion aid to the comment composer.
+  let gifDialog;
+  function ensureGifDialog(){
+    if(gifDialog)return;
+    gifDialog=document.createElement("div"); gifDialog.id="tp-gif-dialog";
+    gifDialog.innerHTML=`<div class="tp-gif-card"><header><b>TubePlus GIF helper</b><button id="tp-gif-close">×</button></header><p>YouTube controls native GIF-comment access. This helper inserts a GIF URL as comment text; it cannot grant early access.</p><label>Search Tenor<input id="tp-gif-query" placeholder="Search reaction GIFs"></label><button id="tp-gif-search">Search Tenor</button><label>Direct GIF URL<input id="tp-gif-url" placeholder="Paste a direct media.tenor.com GIF URL"></label><img id="tp-gif-preview" alt="GIF preview" hidden><button id="tp-gif-insert">Insert link into comment</button><small>Native animated GIF comments require YouTube to enable the feature on your account.</small></div>`;
+    document.body.append(gifDialog);
+    const q=gifDialog.querySelector("#tp-gif-query"), url=gifDialog.querySelector("#tp-gif-url"), preview=gifDialog.querySelector("#tp-gif-preview");
+    gifDialog.querySelector("#tp-gif-close").onclick=()=>gifDialog.classList.remove("open");
+    gifDialog.querySelector("#tp-gif-search").onclick=()=>{const term=q.value.trim();if(term)window.open("https://tenor.com/search/"+encodeURIComponent(term)+"-gifs","_blank","noopener,noreferrer");};
+    url.addEventListener("input",()=>{preview.hidden=!/^https:\/\/.+\.(gif|webp)(\?.*)?$/i.test(url.value.trim());if(!preview.hidden)preview.src=url.value.trim();});
+    gifDialog.querySelector("#tp-gif-insert").onclick=()=>{
+      const value=url.value.trim(); if(!/^https:\/\/.+\.(gif|webp)(\?.*)?$/i.test(value)){alert("Paste a direct GIF image URL from Tenor first.");return;}
+      const editor=document.querySelector("ytd-commentbox #contenteditable-root, ytd-comment-simplebox-renderer #contenteditable-root, #contenteditable-root[contenteditable=true]");
+      if(!editor){alert("Open a YouTube comment box first.");return;}
+      editor.focus(); const text=(editor.innerText||"").trim(); editor.textContent=(text?text+" ":"")+value;
+      editor.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertText",data:value}));
+      gifDialog.classList.remove("open");
+    };
+  }
+  function addGifButton(){
+    const box=document.querySelector("ytd-commentbox #placeholder-area, ytd-commentbox #commentbox, ytd-comment-simplebox-renderer #placeholder-area");
+    if(!box||box.querySelector("#tp-gif-button"))return;
+    const b=document.createElement("button");b.id="tp-gif-button";b.type="button";b.textContent="GIF";b.title="Find a GIF with TubePlus";
+    b.addEventListener("click",()=>{ensureGifDialog();gifDialog.classList.add("open");}); box.append(b);
+  }
+  ensureGifDialog();
   function addTheatreButton(){
     if(!state.theatreButton||document.getElementById("tp-theatre"))return;
     const controls=document.querySelector(".ytp-right-controls");
