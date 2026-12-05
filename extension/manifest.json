@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "TubePlus for YouTube",
+  "version": "0.1.0",
+  "description": "A lightweight Vencord-style feature layer for the YouTube website.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "style.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
